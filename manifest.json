@@ -1,0 +1,16 @@
+{
+  "name": "Burn Calculator Pro",
+  "short_name": "Burn Calc",
+  "description": "កម្មវិធីគណនាភាគរយនៃការរលាក និងសារធាតុរាវ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d32f2f",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0iI2QzMmYyZiIgZD0iTTE3LjY2IDExLjJjLS4yMy0uMzAtLjUxLS41Ni0uNzctLjgyLS40LS40LTEuMDQtLjcyLTEuMjQtMS4xNy0uMTctLjM5LS4xMi0uOTYuMDQtMS4zNC4xMS0uMjYuMTItLjU4LjAxLS44NC0uMTUtLjMzLS41NS0uNDktLjg4LS40MS0uMzUuMDktLjYzLjQtLjY0Ljc2LS4wMi41MS0uMTkgMS4wMS0uNDkgMS40NC0uMjIuMzItLjY1LjU1LTEuMDQuNjUtMS4xLjI3LTEuOTIgMS4zNS0xLjkyIDIuNTcgMCAuMTggMCAuMzYuMDQuNTMuMDQuMTguMTMuMzIuMjYuNDUuMTYuMTUuMjQuMzguMTkuNTctLjA1LjE5LS4yMS4zMi0uNDEuMzItLjA2IDAtLjExLS4wMS0uMTctLjA0LS44Mi0uMzItMS42OC0uNDQtMi41NS0uNDQtMi4wOSAwLTMuOTUgMS41Ny0zLjk1IDMuNjcgMCAyLjA5IDEuNTggNC4xNyAzLjY2IDQuMTdoNS44NmMxLjM4IDAgMi41LTEuMTIgMi41LTIuNSAwLTEuMjQtLjgzLTIuMzItMi0yLjQ3eiIvPjwvc3ZnPg==",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
