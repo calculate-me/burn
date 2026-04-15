@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Burn Calculator</title>
+    
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/7295/7295716.png">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/7295/7295716.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#d32f2f">
+    
+    <style>
+        body { font-family: 'Khmer OS Siemreap', Arial, sans-serif; background-color: #f4f7f6; margin: 0; padding: 15px; color: #333; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .header-title { display: flex; align-items: center; justify-content: center; gap: 10px; color: #d32f2f; margin-bottom: 15px;}
+        .header-title img { width: 40px; height: 40px; }
+        
+        .input-group { display: flex; justify-content: space-between; margin-bottom: 15px; gap: 10px;}
+        .input-group div { flex: 1; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px;}
+        input[type="number"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; box-sizing: border-box; }
+        
+        /* Canvas Styles */
+        .drawing-area { position: relative; width: 100%; max-width: 500px; margin: 0 auto 15px auto; border: 2px solid #ddd; border-radius: 8px; overflow: hidden; background: #fff;}
+        .drawing-area img { width: 100%; display: block; pointer-events: none; }
+        .drawing-area canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair;}
+        
+        .toolbar { display: flex; justify-content: center; gap: 10px; margin-bottom: 15px; }
+        .tool-btn { padding: 8px 15px; background: #e0e0e0; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .tool-btn.active { background: #d32f2f; color: white; }
+        .tool-btn.clear { background: #757575; color: white; }
+
+        /* Parts Grid */
+        .parts-header { text-align: center; color: #d32f2f; margin-bottom: 10px; font-weight: bold; font-size: 14px;}
+        .parts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+        .part-item { background: #f9f9f9; padding: 8px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; border: 1px solid #eee;}
+        .part-item input { width: 65px; padding: 4px; text-align: center; font-weight: bold; color: #d32f2f; border: 1px solid #ccc; border-radius: 4px;}
+        
+        .results { background: #e3f2fd; padding: 15px; border-radius: 8px; border-left: 5px solid #1976d2; }
+        .results h3 { margin-top: 0; color: #1976d2; }
+        .highlight { font-size: 1.2em; font-weight: bold; color: #d32f2f; }
+        .note { font-size: 12px; color: #666; margin-top: 10px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-title">
+        <img src="https://cdn-icons-png.flaticon.com/512/7295/7295716.png" alt="Burn App Icon">
+        <h2>Burn Calc Pro</h2>
+    </div>
+    
+    <div class="input-group">
+        <div>
+            <label>អាយុ (ឆ្នាំ)</label>
+            <input type="number" id="age" value="25" min="0" oninput="handleAgeChange()">
+        </div>
+        <div>
+            <label>ទម្ងន់ (គីឡូក្រាម)</label>
+            <input type="number" id="weight" value="60" min="1" oninput="calculateFluids()">
+        </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+        <button class="tool-btn active" id="btn-draw" onclick="setTool('draw')">🖌️ គូស (Draw)</button>
+        <button class="tool-btn" id="btn-erase" onclick="setTool('erase')">🧹 លុប (Erase)</button>
+        <button class="tool-btn clear" onclick="clearCanvas()">🗑️ សម្អាត (Clear)</button>
+    </div>
+
+    <!-- Drawing Canvas -->
+    <div class="drawing-area" id="drawing-area">
+        <img id="body-image" src="https://s3.ap-southeast-2.amazonaws.com/wikem.cf.bucket/images/thumb/Wallace_Rule_of_Nines-png.png/1032px-Wallace_Rule_of_Nines-png.png?20241211155334" alt="Body Map" crossorigin="anonymous">
+        <canvas id="drawing-canvas"></canvas>
+    </div>
+
+    <div class="parts-header" id="patient-type-label">ការប៉ាន់ស្មានភាគរយ (ពិនិត្យ និងកែតម្រូវ)</div>
+    
+    <!-- Parts Grid -->
+    <div class="parts-grid" id="parts-grid">
+        <!-- Generates Dynamically via JS -->
+    </div>
+
+    <div class="results">
+        <h3>ភាគរយផ្ទៃរលាកសរុប: <span class="highlight" id="tbsa-result">0</span> %</h3>
+        <p><strong>បរិមាណសារធាតុរាវសរុប (២៤ម៉ោង):</strong> <br> <span class="highlight" id="fluid-total">0</span> ml <small>(4ml × kg × TBSA%)</small></p>
+        <hr style="border:0; height:1px; background:#ccc; margin: 10px 0;">
+        <p>💧 <strong>វិធីផ្តល់ (Ringer's Lactate):</strong></p>
+        <p>• ៨ ម៉ោងដំបូង: <strong><span id="fluid-8">0</span> ml</strong> (<span id="rate-8">0</span> ml/ម៉ោង)</p>
+        <p>• ១៦ ម៉ោងបន្ទាប់: <strong><span id="fluid-16">0</span> ml</strong> (<span id="rate-16">0</span> ml/ម៉ោង)</p>
+    </div>
+</div>
+
+<script>
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+    const adultImgSrc = "https://s3.ap-southeast-2.amazonaws.com/wikem.cf.bucket/images/thumb/Wallace_Rule_of_Nines-png.png/1032px-Wallace_Rule_of_Nines-png.png?20241211155334";
+    
+    // ដោះស្រាយបញ្ហា CORS Error ដោយប្រើប្រាស់ weserv proxy សម្រាប់រូបភាពពី Google
+    const rawChildImg = "https://blogger.googleusercontent.com/img/a/AVvXsEhss9SV8YHIQ6w864DNK6OducYG7ASHScRw_-wcJOzjWN7r-cWNv46Mtq4KhtP1ApiwCQe_0AHeOvzieK3FVJTMzcVXxoYLr50HqJHO7za584t0i9wSMpSmpEPO5Iqppp2FKQAC3ikCK-xTLQwCtkYKobcjcUN823M7gB7J7p8YMJgD1qlMb1ndDDok5RPb";
+    const childImgSrc = "https://images.weserv.nl/?url=" + encodeURIComponent(rawChildImg);
+
+    // បានកែប្រែដោយទាញ "ប្រដាប់បន្តពូជ" មកលើគេ ដើម្បីឲ្យកូដឆែកតំបន់នេះមុនតំបន់ជើង និងកែទំហំឲ្យសុក្រឹត
+    const zonesAdult = {
+        genital: { name: "ប្រដាប់បន្តពូជ", x: 0.20, y: 0.45, w: 0.10, h: 0.08, max: 1 },
+        head_f: { name: "ក្បាល មុខ", x: 0.15, y: 0.0, w: 0.20, h: 0.13, max: 4.5 },
+        head_b: { name: "ក្បាល ក្រោយ", x: 0.65, y: 0.0, w: 0.20, h: 0.13, max: 4.5 },
+        trunk_f: { name: "ដងខ្លួន មុខ", x: 0.15, y: 0.13, w: 0.20, h: 0.35, max: 18 },
+        trunk_b: { name: "ដងខ្លួន ក្រោយ", x: 0.65, y: 0.13, w: 0.20, h: 0.35, max: 18 },
+        arm_r_f: { name: "ដៃស្តាំ មុខ", x: 0.0, y: 0.13, w: 0.15, h: 0.35, max: 4.5 },
+        arm_l_f: { name: "ដៃឆ្វេង មុខ", x: 0.35, y: 0.13, w: 0.15, h: 0.35, max: 4.5 },
+        arm_l_b: { name: "ដៃឆ្វេង ក្រោយ", x: 0.5, y: 0.13, w: 0.15, h: 0.35, max: 4.5 },
+        arm_r_b: { name: "ដៃស្តាំ ក្រោយ", x: 0.85, y: 0.13, w: 0.15, h: 0.35, max: 4.5 },
+        leg_r_f: { name: "ជើងស្តាំ មុខ", x: 0.10, y: 0.48, w: 0.15, h: 0.52, max: 9 },
+        leg_l_f: { name: "ជើងឆ្វេង មុខ", x: 0.25, y: 0.48, w: 0.15, h: 0.52, max: 9 },
+        leg_l_b: { name: "ជើងឆ្វេង ក្រោយ", x: 0.60, y: 0.48, w: 0.15, h: 0.52, max: 9 },
+        leg_r_b: { name: "ជើងស្តាំ ក្រោយ", x: 0.75, y: 0.48, w: 0.15, h: 0.52, max: 9 }
+    };
+
+    // Adjusted coordinates for the new Lund-Browder image
+    const zonesChild = {
+        genital: { name: "ប្រដាប់បន្តពូជ", x: 0.20, y: 0.39, w: 0.10, h: 0.06, max: 1 },
+        head_f: { name: "ក្បាល មុខ", x: 0.05, y: 0.08, w: 0.35, h: 0.15, max: 9.5 },
+        head_b: { name: "ក្បាល ក្រោយ", x: 0.55, y: 0.08, w: 0.35, h: 0.15, max: 9.5 },
+        trunk_f: { name: "ដងខ្លួន មុខ", x: 0.15, y: 0.23, w: 0.20, h: 0.18, max: 14 },
+        trunk_b: { name: "ដងខ្លួន ក្រោយ", x: 0.65, y: 0.23, w: 0.20, h: 0.23, max: 19 },
+        arm_r_f: { name: "ដៃស្តាំ មុខ", x: 0.0, y: 0.23, w: 0.15, h: 0.25, max: 4.5 },
+        arm_l_f: { name: "ដៃឆ្វេង មុខ", x: 0.35, y: 0.23, w: 0.15, h: 0.25, max: 4.5 },
+        arm_l_b: { name: "ដៃឆ្វេង ក្រោយ", x: 0.5, y: 0.23, w: 0.15, h: 0.25, max: 4.5 },
+        arm_r_b: { name: "ដៃស្តាំ ក្រោយ", x: 0.85, y: 0.23, w: 0.15, h: 0.25, max: 4.5 },
+        leg_r_f: { name: "ជើងស្តាំ មុខ", x: 0.10, y: 0.44, w: 0.15, h: 0.20, max: 7 },
+        leg_l_f: { name: "ជើងឆ្វេង មុខ", x: 0.25, y: 0.44, w: 0.15, h: 0.20, max: 7 },
+        leg_l_b: { name: "ជើងឆ្វេង ក្រោយ", x: 0.60, y: 0.46, w: 0.15, h: 0.18, max: 7 },
+        leg_r_b: { name: "ជើងស្តាំ ក្រោយ", x: 0.75, y: 0.46, w: 0.15, h: 0.18, max: 7 }
+    };
+
+    let currentZones = zonesAdult;
+    let isDrawing = false;
+    let currentTool = 'draw';
+    let hasSilhouette = false;
+    
+    const canvas = document.getElementById('drawing-canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const strokeCanvas = document.createElement('canvas');
+    const strokeCtx = strokeCanvas.getContext('2d', { willReadFrequently: true });
+    const silhouetteCanvas = document.createElement('canvas');
+    const silCtx = silhouetteCanvas.getContext('2d', { willReadFrequently: true });
+    const img = document.getElementById('body-image');
+
+    // --- Dynamic Lund-Browder Formula Logic ---
+    function getLundBrowderValues(age) {
+        if (age < 1) return { A: 9.5, B: 2.75, C: 2.5 };
+        if (age === 1) return { A: 8.5, B: 3.25, C: 2.5 };
+        if (age < 5) {
+            let ratio = (age - 1) / 4;
+            return { A: 8.5 - ratio * 2.0, B: 3.25 + ratio * 0.75, C: 2.5 + ratio * 0.25 };
+        }
+        if (age === 5) return { A: 6.5, B: 4.0, C: 2.75 };
+        if (age < 10) {
+            let ratio = (age - 5) / 5;
+            return { A: 6.5 - ratio * 1.0, B: 4.0 + ratio * 0.5, C: 2.75 + ratio * 0.25 };
+        }
+        if (age === 10) return { A: 5.5, B: 4.5, C: 3.0 };
+        if (age < 15) {
+            let ratio = (age - 10) / 5;
+            return { A: 5.5 - ratio * 1.0, B: 4.5, C: 3.0 + ratio * 0.25 };
+        }
+        return { A: 4.5, B: 4.5, C: 3.25 }; // fallback
+    }
+
+    function updateZoneMaxValues(age) {
+        if (age < 15) {
+            const lb = getLundBrowderValues(age);
+            zonesChild.head_f.max = lb.A;
+            zonesChild.head_b.max = lb.A;
+            zonesChild.trunk_f.max = 14; // Chest/Abdomen(13) + Neck(1)
+            zonesChild.trunk_b.max = 19; // Back(13) + Neck(1) + Buttocks(5)
+            zonesChild.arm_r_f.max = 4.5;
+            zonesChild.arm_l_f.max = 4.5;
+            zonesChild.arm_r_b.max = 4.5;
+            zonesChild.arm_l_b.max = 4.5;
+            let legVal = lb.B + lb.C + 1.75; // Thigh + Lower Leg + Foot
+            zonesChild.leg_r_f.max = legVal;
+            zonesChild.leg_l_f.max = legVal;
+            zonesChild.leg_r_b.max = legVal;
+            zonesChild.leg_l_b.max = legVal;
+            zonesChild.genital.max = 1;
+            currentZones = zonesChild;
+        } else {
+            currentZones = zonesAdult;
+        }
+    }
+
+    // Handle Age Change and UI update
+    function handleAgeChange() {
+        const age = parseFloat(document.getElementById('age').value) || 0;
+        const isChild = age < 15;
+        const newSrc = isChild ? childImgSrc : adultImgSrc;
+        
+        document.getElementById('patient-type-label').innerText = isChild ? `ការប៉ាន់ស្មានភាគរយ (ក្មេង ${age}ឆ្នាំ - Lund Browder)` : "ការប៉ាន់ស្មានភាគរយ (មនុស្សធំ - Rule of 9s)";
+
+        // Recalculate max limits dynamically
+        updateZoneMaxValues(age);
+
+        if (img.src !== newSrc) {
+            img.src = newSrc; // Will trigger onload -> resizeCanvas
+            clearCanvas();
+        } else {
+            renderInputGrid();
+            estimatePercentage(); // Auto re-estimate if drawing exists
+        }
+    }
+
+    function renderInputGrid() {
+        const grid = document.getElementById('parts-grid');
+        grid.innerHTML = '';
+        for (let key in currentZones) {
+            let z = currentZones[key];
+            let div = document.createElement('div');
+            div.className = 'part-item';
+            div.innerHTML = `
+                <span>${z.name}</span>
+                <div>
+                    <input type="number" id="val_${key}" max="${z.max.toFixed(2)}" min="0" step="0.1" value="0" oninput="calculateFluids()">
+                    <span style="font-size:11px; color:#888;">/ ${Number(z.max.toFixed(2))}%</span>
+                </div>
+            `;
+            grid.appendChild(div);
+        }
+        calculateFluids();
+    }
+
+    // --- Canvas & Masking Setup ---
+    function resizeCanvas() {
+        const w = canvas.offsetWidth;
+        const h = canvas.offsetHeight;
+        if (w === 0 || h === 0) return;
+
+        const tempCanvas = document.createElement('canvas');
+        if (canvas.width > 0) {
+            tempCanvas.width = canvas.width; tempCanvas.height = canvas.height;
+            tempCanvas.getContext('2d').drawImage(strokeCanvas, 0, 0);
+        }
+
+        canvas.width = strokeCanvas.width = silhouetteCanvas.width = w;
+        canvas.height = strokeCanvas.height = silhouetteCanvas.height = h;
+
+        strokeCtx.lineCap = 'round';
+        strokeCtx.lineJoin = 'round';
+
+        createSilhouette();
+
+        if (tempCanvas.width > 0) strokeCtx.drawImage(tempCanvas, 0, 0, w, h);
+        renderCanvas();
+        renderInputGrid();
+    }
+    
+    window.addEventListener('resize', resizeCanvas);
+    img.onload = () => { resizeCanvas(); };
+    img.onerror = () => { alert("មានបញ្ហាក្នុងការទាញយករូបភាព។ សូមពិនិត្យមើលអុីនធឺណិតរបស់អ្នក។"); };
+
+    // Improved Silhouette Masking (Flood-Fill avoids text/tables below)
+    function createSilhouette() {
+        try {
+            silCtx.clearRect(0, 0, silhouetteCanvas.width, silhouetteCanvas.height);
+            silCtx.drawImage(img, 0, 0, silhouetteCanvas.width, silhouetteCanvas.height);
+            let imgData = silCtx.getImageData(0, 0, silhouetteCanvas.width, silhouetteCanvas.height);
+            let data = imgData.data;
+            let w = silhouetteCanvas.width;
+            let h = silhouetteCanvas.height;
+            
+            let visited = new Uint8Array(w * h);
+            let queue = new Int32Array(w * h);
+            let head = 0, tail = 0;
+
+            function isEmpty(idx) {
+                let i = idx * 4;
+                return data[i+3] < 50 || (data[i] > 180 && data[i+1] > 180 && data[i+2] > 180);
+            }
+
+            for (let x = 0; x < w; x++) {
+                if (isEmpty(x)) { queue[tail++] = x; visited[x] = 1; }
+                let bottom = (h - 1) * w + x;
+                if (isEmpty(bottom)) { queue[tail++] = bottom; visited[bottom] = 1; }
+            }
+            for (let y = 0; y < h; y++) {
+                let left = y * w;
+                if (!visited[left] && isEmpty(left)) { queue[tail++] = left; visited[left] = 1; }
+                let right = y * w + w - 1;
+                if (!visited[right] && isEmpty(right)) { queue[tail++] = right; visited[right] = 1; }
+            }
+
+            while (head < tail) {
+                let p = queue[head++];
+                let cx = p % w;
+                let cy = Math.floor(p / w);
+
+                if (cx > 0) { let n = p - 1; if (!visited[n] && isEmpty(n)) { visited[n] = 1; queue[tail++] = n; } }
+                if (cx < w - 1) { let n = p + 1; if (!visited[n] && isEmpty(n)) { visited[n] = 1; queue[tail++] = n; } }
+                if (cy > 0) { let n = p - w; if (!visited[n] && isEmpty(n)) { visited[n] = 1; queue[tail++] = n; } }
+                if (cy < h - 1) { let n = p + w; if (!visited[n] && isEmpty(n)) { visited[n] = 1; queue[tail++] = n; } }
+            }
+
+            for (let i = 0; i < w * h; i++) {
+                let dataIdx = i * 4;
+                if (visited[i] === 1) {
+                    data[dataIdx + 3] = 0;
+                } else {
+                    data[dataIdx + 3] = 255;
+                }
+            }
+            
+            silCtx.putImageData(imgData, 0, 0);
+            hasSilhouette = true;
+            calculateZoneBodyPixels();
+        } catch(e) {
+            console.warn("Masking failed.", e);
+            hasSilhouette = false;
+        }
+    }
+
+    function calculateZoneBodyPixels() {
+        if (!hasSilhouette) return;
+        const imgData = silCtx.getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let key in currentZones) currentZones[key].bodyPixels = 0;
+
+        for (let i = 0; i < imgData.length; i += 4) {
+            if (imgData[i + 3] > 128) {
+                let pixelIndex = i / 4;
+                let x = pixelIndex % canvas.width;
+                let y = Math.floor(pixelIndex / canvas.width);
+                let relX = x / canvas.width;
+                let relY = y / canvas.height;
+
+                for (let key in currentZones) {
+                    let z = currentZones[key];
+                    if (relX >= z.x && relX <= z.x + z.w && relY >= z.y && relY <= z.y + z.h) {
+                        z.bodyPixels++;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    // --- Tools & Drawing ---
+    function setTool(tool) {
+        currentTool = tool;
+        document.getElementById('btn-draw').classList.toggle('active', tool === 'draw');
+        document.getElementById('btn-erase').classList.toggle('active', tool === 'erase');
+    }
+
+    function clearCanvas() {
+        strokeCtx.clearRect(0, 0, strokeCanvas.width, strokeCanvas.height);
+        renderCanvas();
+        for (let key in currentZones) {
+            let input = document.getElementById('val_' + key);
+            if(input) input.value = 0;
+        }
+        calculateFluids();
+    }
+
+    function renderCanvas() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(strokeCanvas, 0, 0);
+        if (hasSilhouette) {
+            ctx.globalCompositeOperation = 'destination-in';
+            ctx.drawImage(silhouetteCanvas, 0, 0);
+            ctx.globalCompositeOperation = 'source-over';
+        }
+    }
+
+    function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    function startPosition(e) {
+        e.preventDefault();
+        isDrawing = true;
+        draw(e);
+    }
+
+    function endPosition() {
+        if (!isDrawing) return;
+        isDrawing = false;
+        strokeCtx.beginPath();
+        estimatePercentage();
+    }
+
+    function draw(e) {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        
+        strokeCtx.globalCompositeOperation = currentTool === 'erase' ? 'destination-out' : 'source-over';
+        strokeCtx.strokeStyle = 'rgba(211, 47, 47, 0.7)';
+        strokeCtx.lineWidth = currentTool === 'erase' ? 25 : 15;
+        
+        strokeCtx.lineTo(pos.x, pos.y);
+        strokeCtx.stroke();
+        strokeCtx.beginPath();
+        strokeCtx.moveTo(pos.x, pos.y);
+        
+        renderCanvas();
+    }
+
+    canvas.addEventListener('mousedown', startPosition);
+    canvas.addEventListener('mouseup', endPosition);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseout', endPosition);
+    canvas.addEventListener('touchstart', startPosition, { passive: false });
+    canvas.addEventListener('touchend', endPosition);
+    canvas.addEventListener('touchmove', draw, { passive: false });
+
+    // --- Calculation Engine ---
+    function estimatePercentage() {
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const pixels = imgData.data;
+        let zoneCounts = {};
+        for (let key in currentZones) zoneCounts[key] = 0;
+
+        for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i + 3] > 20) {
+                let pixelIndex = i / 4;
+                let x = pixelIndex % canvas.width;
+                let y = Math.floor(pixelIndex / canvas.width);
+                let relX = x / canvas.width;
+                let relY = y / canvas.height;
+
+                for (let key in currentZones) {
+                    let z = currentZones[key];
+                    if (relX >= z.x && relX <= z.x + z.w && relY >= z.y && relY <= z.y + z.h) {
+                        zoneCounts[key]++;
+                        break;
+                    }
+                }
+            }
+        }
+
+        for (let key in currentZones) {
+            let z = currentZones[key];
+            let estimatedBodyPixels = (z.w * canvas.width) * (z.h * canvas.height) * 0.35;
+            if (hasSilhouette && z.bodyPixels > 0) estimatedBodyPixels = z.bodyPixels;
+            
+            // បន្ថែមមេគុណជំនួយ 1.5 (Tolerance Factor) ដើម្បីឲ្យងាយស្រួលពេញអតិបរមា
+            // ជួយប៉ះប៉ូវចន្លោះប្រហោងនៅពេលគូសរង្វង់ក្នុងប្រអប់
+            let percent = (zoneCounts[key] / estimatedBodyPixels) * z.max * 1.5;
+            if (percent > z.max) percent = z.max;
+            
+            if (percent > 0.05 || currentTool === 'erase') { 
+                let input = document.getElementById('val_' + key);
+                // Exact Number formatting for Lund-Browder precision
+                if(input) input.value = Number(percent.toFixed(2));
+            }
+        }
+        calculateFluids();
+    }
+
+    function calculateFluids() {
+        const weight = parseFloat(document.getElementById('weight').value) || 0;
+        let tbsa = 0;
+
+        for (let key in currentZones) {
+            let input = document.getElementById('val_' + key);
+            if (input) {
+                let val = parseFloat(input.value) || 0;
+                let max = currentZones[key].max;
+                if(val > max) { val = max; input.value = Number(max.toFixed(2)); } 
+                tbsa += val;
+            }
+        }
+
+        if (tbsa > 100) tbsa = 100;
+        document.getElementById('tbsa-result').innerText = tbsa.toFixed(1);
+
+        let totalFluid = 4 * weight * tbsa;
+        document.getElementById('fluid-total').innerText = totalFluid.toFixed(0);
+        
+        let fluid8 = totalFluid / 2;
+        let fluid16 = totalFluid / 2;
+
+        document.getElementById('fluid-8').innerText = fluid8.toFixed(0);
+        document.getElementById('rate-8').innerText = (fluid8 / 8).toFixed(0);
+        
+        document.getElementById('fluid-16').innerText = fluid16.toFixed(0);
+        document.getElementById('rate-16').innerText = (fluid16 / 16).toFixed(0);
+    }
+
+    // Init
+    handleAgeChange();
+</script>
+
+</body>
+</html>
